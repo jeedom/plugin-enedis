@@ -21,6 +21,7 @@
         "Fin d'interrogation des serveurs Enedis": "Fin del sondeo de los servidores de Enedis",
         "L'identifiant du point de livraison (PDL) doit contenir 14 caractères": "El identificador del punto de entrega (PDL) debe contener 14 caracteres",
         "L'identifiant du point de livraison (PDL) doit être renseigné": "Se debe ingresar el identificador del punto de entrega (PDL)",
+        "Le service Cloud doit utiliser HTTPS.": "El servicio en la nube debe utilizar HTTPS.",
         "Mise à jour de la valeur": "Actualizar valor",
         "Prochaine programmation": "Siguiente programa",
         "Rafraîchir": "Actualizar",
