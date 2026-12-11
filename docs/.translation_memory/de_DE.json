@@ -79,6 +79,7 @@
     "Template de widget": "Widget-Vorlage",
     "Une fois le partage des données autorisé depuis la page de configuration du plugin, il ne reste plus qu'à renseigner **le numéro d'identification du Point de Livraison** concerné *(PDL)* et le **type de mesure** à récupérer.": "Sobald die Datenfreigabe auf der Konfigurationsseite des Plugins autorisiert wurde, müssen nur noch **die Identifikationsnummer der betreffenden Lieferstelle** *(PDL)* und die **Art der Messung**, die abgerufen werden soll, eingegeben werden.",
     "Une fois le partage des données validé, cette page s'affiche :": "Sobald die Datenfreigabe bestätigt wurde, wird folgende Seite angezeigt:",
+    "Utilisation de la session du Core pour les requêtes Enedis via le Cloud Jeedom": "Nutzung der Core-Sitzung für Enedis-Abfragen über die Jeedom-Cloud",
     "Vous êtes alors redirigé vers cette page sur laquelle il faut renseigner **vos identifiants au market Jeedom** puis cliquer sur le bouton **Valider** :": "Sie werden dann auf diese Seite weitergeleitet, auf der Sie **Ihre Anmeldedaten für den Jeedom-Market** eingeben und anschließend auf die Schaltfläche **Bestätigen** klicken müssen:",
     "compte-client **Enedis**": "Kundenkonto **Enedis**",
     "la **consommation annuelle** *(en kWh)*.": "der **Jahresverbrauch** *(in kWh)*.",
