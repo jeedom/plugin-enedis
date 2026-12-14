@@ -79,6 +79,7 @@
     "Template de widget": "Plantilla de widget",
     "Une fois le partage des données autorisé depuis la page de configuration du plugin, il ne reste plus qu'à renseigner **le numéro d'identification du Point de Livraison** concerné *(PDL)* et le **type de mesure** à récupérer.": "Una vez autorizado el intercambio de datos desde la página de configuración del complemento, solo queda introducir **el número de identificación del punto de entrega** correspondiente *(PDL)* y el **tipo de medición** que se desea recuperar.",
     "Une fois le partage des données validé, cette page s'affiche :": "Una vez validado el intercambio de datos, aparecerá esta página:",
+    "Utilisation de la session du Core pour les requêtes Enedis via le Cloud Jeedom": "Uso de la sesión del Core para las consultas a Enedis a través de la nube de Jeedom",
     "Vous êtes alors redirigé vers cette page sur laquelle il faut renseigner **vos identifiants au market Jeedom** puis cliquer sur le bouton **Valider** :": "A continuación, se te redirigirá a esta página, en la que deberás introducir **tus datos de acceso al Jeedom Market** y, a continuación, hacer clic en el botón **Validar**:",
     "compte-client **Enedis**": "cuenta de cliente **Enedis**",
     "la **consommation annuelle** *(en kWh)*.": "el **consumo anual** *(en kWh)*.",

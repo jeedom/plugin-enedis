@@ -4,6 +4,10 @@
 >
 >If there is no information about the update, it means that the update only involves documentation, translations, or text.
 
+# 11/12/2026
+
+- Using the Core session for Enedis requests via the Jeedom Cloud
+
 # 29/10/2026
 
 - Retrieving meter readings via Enedis’s new Meter Readings API V2, which replaces the old API that is scheduled to be discontinued
