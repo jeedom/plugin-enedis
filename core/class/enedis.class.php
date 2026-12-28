@@ -61,11 +61,11 @@ class enedis extends eqLogic {
     $eqLogic->refreshData(null, $options);
   }
 
-  public function reschedule($options = array()) {
-    if (empty($options)) {
-      $next_launch = strtotime('+1 day ' . date('Y-m-d ' . mt_rand(3, 6) . ':' . mt_rand(1, 59)));
-    } else {
+  public function reschedule($options = array(), $_retry = false) {
+    if ($_retry) {
       $next_launch = strtotime('+30 minutes ' . date('Y-m-d H:i'));
+    } else {
+      $next_launch = strtotime('+1 day ' . date('Y-m-d ' . mt_rand(3, 6) . ':' . mt_rand(1, 59)));
     }
     log::add(__CLASS__, 'debug', $this->getHumanName() . ' ' . __('Prochaine programmation', __FILE__) . ' : ' . date('d/m/Y H:i', $next_launch));
     $options['enedis_id'] = intval($this->getId());
@@ -94,86 +94,95 @@ class enedis extends eqLogic {
         $end_date_load = date('Y-m-d', strtotime('+7 days ' . $_startDate));
       }
 
+      $quotaExceeded = false;
       $measureTypes = ($this->getConfiguration('measure_type') != 'both') ? [$this->getConfiguration('measure_type')] : ['consumption', 'production'];
-      foreach ($measureTypes as $measureType) {
-        $measureName = ($measureType == 'consumption') ? 'consommation' : 'production';
-        $dailyCmd = $this->getCmd('info', 'daily_' . $measureType);
-        $dailyCmd->execCmd();
-        if (empty($_startDate) && $dailyCmd->getCollectDate() >= date('Y-m-d', strtotime('-1 day'))) {
-          log::add(__CLASS__, 'debug', $this->getHumanName() . ' ' . __('Données journalières déjà enregistrées pour le', __FILE__) . ' ' . date('d/m/Y', strtotime('-1 day')));
-        } else if (empty($_toRefresh) || isset($_toRefresh['daily_' . $measureType])) {
-          $to_refresh['daily_' . $measureType] = true;
-          $monthlyCmd = $this->getCmd('info', 'monthly_' . $measureType);
-          $yearlyCmd = $this->getCmd('info', 'yearly_' . $measureType);
-          $currentMonth = $currentYear = '';
+      try {
+        foreach ($measureTypes as $measureType) {
+          $measureName = ($measureType == 'consumption') ? 'consommation' : 'production';
+          $dailyCmd = $this->getCmd('info', 'daily_' . $measureType);
+          $dailyCmd->execCmd();
+          if (empty($_startDate) && $dailyCmd->getCollectDate() >= date('Y-m-d', strtotime('-1 day'))) {
+            log::add(__CLASS__, 'debug', $this->getHumanName() . ' ' . __('Données journalières déjà enregistrées pour le', __FILE__) . ' ' . date('d/m/Y', strtotime('-1 day')));
+          } else if (empty($_toRefresh) || isset($_toRefresh['daily_' . $measureType])) {
+            $to_refresh['daily_' . $measureType] = true;
+            $monthlyCmd = $this->getCmd('info', 'monthly_' . $measureType);
+            $yearlyCmd = $this->getCmd('info', 'yearly_' . $measureType);
+            $currentMonth = $currentYear = '';
 
-          log::add(__CLASS__, 'debug', $this->getHumanName() . ' ' . __('Récupération des données journalières', __FILE__) . ' : ' . $measureType . '?start=' . $start_date . '&end=' . $end_date);
-          foreach ($this->getMeasures($measureName . '_quotidienne', $start_date, $end_date) as $date => $value) {
-            $valueTimestamp = strtotime($date);
+            log::add(__CLASS__, 'debug', $this->getHumanName() . ' ' . __('Récupération des données journalières', __FILE__) . ' : ' . $measureType . '?start=' . $start_date . '&end=' . $end_date);
+            foreach ($this->getMeasures($measureName . '_quotidienne', $start_date, $end_date) as $date => $value) {
+              $valueTimestamp = strtotime($date);
 
-            if (date('Y-m', $valueTimestamp) != $currentMonth) {
-              $currentMonth = date('Y-m', $valueTimestamp);
-              $returnMonthValue = 0;
-            }
-            if (date('Y', $valueTimestamp) != $currentYear) {
-              $currentYear = date('Y', $valueTimestamp);
-              $returnYearValue = 0;
-            }
-            $returnMonthValue += $value;
-            $returnYearValue += $value;
+              if (date('Y-m', $valueTimestamp) != $currentMonth) {
+                $currentMonth = date('Y-m', $valueTimestamp);
+                $returnMonthValue = 0;
+              }
+              if (date('Y', $valueTimestamp) != $currentYear) {
+                $currentYear = date('Y', $valueTimestamp);
+                $returnYearValue = 0;
+              }
+              $returnMonthValue += $value;
+              $returnYearValue += $value;
 
-            if (empty($_startDate) && date('Y-m-d', $valueTimestamp) >= date('Y-m-d', strtotime('-1 day ' . $end_date))) {
-              unset($to_refresh['daily_' . $measureType]);
-              $this->recordData($dailyCmd, $value, date('Y-m-d 00:00:00', $valueTimestamp), 'event');
-              $this->recordData($monthlyCmd, $returnMonthValue, date('Y-m-d 00:00:00', $valueTimestamp), 'event');
-              $this->recordData($yearlyCmd, $returnYearValue, date('Y-m-d 00:00:00', $valueTimestamp), 'event');
-            } else {
-              $this->recordData($dailyCmd, $value, date('Y-m-d 00:00:00', $valueTimestamp));
-              $this->recordData($monthlyCmd, $returnMonthValue, date('Y-m-d 00:00:00', $valueTimestamp));
-              $this->recordData($yearlyCmd, $returnYearValue, date('Y-m-d 00:00:00', $valueTimestamp));
+              if (empty($_startDate) && date('Y-m-d', $valueTimestamp) >= date('Y-m-d', strtotime('-1 day ' . $end_date))) {
+                unset($to_refresh['daily_' . $measureType]);
+                $this->recordData($dailyCmd, $value, date('Y-m-d 00:00:00', $valueTimestamp), 'event');
+                $this->recordData($monthlyCmd, $returnMonthValue, date('Y-m-d 00:00:00', $valueTimestamp), 'event');
+                $this->recordData($yearlyCmd, $returnYearValue, date('Y-m-d 00:00:00', $valueTimestamp), 'event');
+              } else {
+                $this->recordData($dailyCmd, $value, date('Y-m-d 00:00:00', $valueTimestamp));
+                $this->recordData($monthlyCmd, $returnMonthValue, date('Y-m-d 00:00:00', $valueTimestamp));
+                $this->recordData($yearlyCmd, $returnYearValue, date('Y-m-d 00:00:00', $valueTimestamp));
+              }
             }
           }
-        }
 
-        if ($this->getConfiguration('no_load_curve', 0) != 1) {
-          $loadCmd = $this->getCmd('info', $measureType . '_load_curve');
-          $loadCmd->execCmd();
-          if (empty($_startDate) && $loadCmd->getCollectDate() >= date('Y-m-d')) {
-            log::add(__CLASS__, 'debug', $this->getHumanName() . ' ' . __('Données horaires déjà enregistrées pour le', __FILE__) . ' ' . date('d/m/Y', strtotime('-1 day')));
-          } else if (empty($_toRefresh) || isset($_toRefresh[$measureType . '_load_curve'])) {
-            $to_refresh[$measureType . '_load_curve'] = true;
+          if ($this->getConfiguration('no_load_curve', 0) != 1) {
+            $loadCmd = $this->getCmd('info', $measureType . '_load_curve');
+            $loadCmd->execCmd();
+            if (empty($_startDate) && $loadCmd->getCollectDate() >= date('Y-m-d')) {
+              log::add(__CLASS__, 'debug', $this->getHumanName() . ' ' . __('Données horaires déjà enregistrées pour le', __FILE__) . ' ' . date('d/m/Y', strtotime('-1 day')));
+            } else if (empty($_toRefresh) || isset($_toRefresh[$measureType . '_load_curve'])) {
+              $to_refresh[$measureType . '_load_curve'] = true;
 
-            log::add(__CLASS__, 'debug', $this->getHumanName() . ' ' . __('Récupération des données horaires', __FILE__) . ' : ' . $measureType . '?start=' . $start_date_load . '&end=' . $end_date_load);
-            foreach ($this->getMeasures('courbe_de_charge_' . $measureName, $start_date_load, $end_date_load) as $date => $value) {
-              if (empty($_startDate) && $date >= $end_date_load) {
-                unset($to_refresh[$measureType . '_load_curve']);
-                $this->recordData($loadCmd, $value, $date, 'event');
-              } else {
-                $this->recordData($loadCmd, $value, $date);
+              log::add(__CLASS__, 'debug', $this->getHumanName() . ' ' . __('Récupération des données horaires', __FILE__) . ' : ' . $measureType . '?start=' . $start_date_load . '&end=' . $end_date_load);
+              foreach ($this->getMeasures('courbe_de_charge_' . $measureName, $start_date_load, $end_date_load) as $date => $value) {
+                if (empty($_startDate) && $date >= $end_date_load) {
+                  unset($to_refresh[$measureType . '_load_curve']);
+                  $this->recordData($loadCmd, $value, $date, 'event');
+                } else {
+                  $this->recordData($loadCmd, $value, $date);
+                }
+              }
+            }
+          }
+
+          if ($measureType == 'consumption') {
+            $dailyMaxCmd = $this->getCmd('info', 'daily_' . $measureType . '_max_power');
+            $dailyMaxCmd->execCmd();
+            if (empty($_startDate) && $dailyMaxCmd->getCollectDate() >= date('Y-m-d', strtotime('-1 day'))) {
+              log::add(__CLASS__, 'debug', $this->getHumanName() . ' ' . __('Données de puissance déjà enregistrées pour le', __FILE__) . ' ' . date('d/m/Y', strtotime('-1 day')));
+            } else if (empty($_toRefresh) || isset($_toRefresh['daily_' . $measureType . '_max_power'])) {
+              $to_refresh['daily_' . $measureType . '_max_power'] = true;
+
+              log::add(__CLASS__, 'debug', $this->getHumanName() . ' ' . __('Récupération des données de puissance', __FILE__) . ' : ' . $measureType . '?start=' . $start_date . '&end=' . $end_date);
+              foreach ($this->getMeasures('puissance_conso_max_quotidienne', $start_date, $end_date, '&mesuresPas=P1D&grandeurPhysique=PMA') as $date => $value) {
+                if (empty($_startDate) && $date >= date('Y-m-d', strtotime('-1 day ' . $end_date))) {
+                  unset($to_refresh['daily_' . $measureType . '_max_power']);
+                  $this->recordData($dailyMaxCmd, $value, $date, 'event');
+                } else {
+                  $this->recordData($dailyMaxCmd, $value, $date);
+                }
               }
             }
           }
         }
-
-        if ($measureType == 'consumption') {
-          $dailyMaxCmd = $this->getCmd('info', 'daily_' . $measureType . '_max_power');
-          $dailyMaxCmd->execCmd();
-          if (empty($_startDate) && $dailyMaxCmd->getCollectDate() >= date('Y-m-d', strtotime('-1 day'))) {
-            log::add(__CLASS__, 'debug', $this->getHumanName() . ' ' . __('Données de puissance déjà enregistrées pour le', __FILE__) . ' ' . date('d/m/Y', strtotime('-1 day')));
-          } else if (empty($_toRefresh) || isset($_toRefresh['daily_' . $measureType . '_max_power'])) {
-            $to_refresh['daily_' . $measureType . '_max_power'] = true;
-
-            log::add(__CLASS__, 'debug', $this->getHumanName() . ' ' . __('Récupération des données de puissance', __FILE__) . ' : ' . $measureType . '?start=' . $start_date . '&end=' . $end_date);
-            foreach ($this->getMeasures('puissance_conso_max_quotidienne', $start_date, $end_date, '&mesuresPas=P1D&grandeurPhysique=PMA') as $date => $value) {
-              if (empty($_startDate) && $date >= date('Y-m-d', strtotime('-1 day ' . $end_date))) {
-                unset($to_refresh['daily_' . $measureType . '_max_power']);
-                $this->recordData($dailyMaxCmd, $value, $date, 'event');
-              } else {
-                $this->recordData($dailyMaxCmd, $value, $date);
-              }
-            }
-          }
+      } catch (Exception $e) {
+        if ($e->getCode() !== 900804 || !empty($_startDate)) {
+          throw $e;
         }
+        $quotaExceeded = true;
+        log::add(__CLASS__, 'warning', $this->getHumanName() . ' ' . $e->getMessage());
       }
 
       if (empty($_startDate)) {
@@ -184,9 +193,11 @@ class enedis extends eqLogic {
         } else if (date('G') >= 19) {
           log::add(__CLASS__, 'debug', $this->getHumanName() . ' ' . __('Arrêt des appels aux serveurs Enedis', __FILE__));
           $this->reschedule();
+        } else if ($quotaExceeded) {
+          $this->reschedule(array(), true);
         } else {
           log::add(__CLASS__, 'warning', $this->getHumanName() . ' ' . __("Certaines données n'ont pas été récupérées", __FILE__) . ' : ' . implode(' ', array_keys($to_refresh)));
-          $this->reschedule($to_refresh);
+          $this->reschedule($to_refresh, true);
         }
       }
       log::add(__CLASS__, 'debug', $this->getHumanName() . ' *** ' . __("Fin d'interrogation des serveurs Enedis", __FILE__) . ' ***');
@@ -224,6 +235,9 @@ class enedis extends eqLogic {
   public function getMeasures(string $_resource, string $_start, string $_end, string $_params = ''): array {
     $data = $this->callEnedis('/mesure_synchrone_auto/v2/' . $_resource . '?pointId=' . $this->getConfiguration('usage_point_id') . '&dateDebut=' . $_start . '&dateFin=' . $_end . $_params);
     if (!isset($data['grandeur'][0]['points'])) {
+      if (isset($data['code']) && $data['code'] === '900804') {
+        throw new Exception(__("Quota d'appels Enedis dépassé, accès possible après", __FILE__) . ' ' . $data['nextAccessTime'], 900804);
+      }
       if (isset($data['error'])) {
         log::add(__CLASS__, 'warning', $this->getHumanName() . ' ' . __('Erreur lors de la récupération des données', __FILE__) . ' ' . $_resource . ' : ' . $data['error'] . (isset($data['error_description']) ? ' ' . $data['error_description'] : ''));
       } else {
