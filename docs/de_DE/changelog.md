@@ -4,6 +4,10 @@
 >
 >Wenn keine Informationen zum Update vorhanden sind, bedeutet dies, dass es sich ausschließlich um eine Aktualisierung der Dokumentation, der Übersetzung oder des Textes handelt.
 
+# 28/12/2026
+
+- Automatische Neuplanung von Anfragen bei Überschreitung des Enedis-Kontingents
+
 # 11/12/2026
 
 - Nutzung der Core-Sitzung für Enedis-Abfragen über die Jeedom-Cloud

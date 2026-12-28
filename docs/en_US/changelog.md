@@ -4,6 +4,10 @@
 >
 >If there is no information about the update, it means that the update only involves documentation, translations, or text.
 
+# 28/12/2026
+
+- Automatic rescheduling of requests if the Enedis quota is exceeded
+
 # 11/12/2026
 
 - Using the Core session for Enedis requests via the Jeedom Cloud
