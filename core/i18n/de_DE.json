@@ -24,6 +24,7 @@
         "Le service Cloud doit utiliser HTTPS.": "Der Cloud-Dienst muss HTTPS verwenden.",
         "Mise à jour de la valeur": "Wert aktualisieren",
         "Prochaine programmation": "Nächstes Programm",
+        "Quota d'appels Enedis dépassé, accès possible après": "Enedis-Anrufkontingent überschritten, Zugang möglich nach",
         "Rafraîchir": "Aktualisierung",
         "Récupération des données de puissance": "Wiederherstellung von Stromdaten",
         "Récupération des données horaires": "Stündlicher Datenabruf",
