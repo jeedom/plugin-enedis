@@ -61,9 +61,9 @@ class enedis extends eqLogic {
     $eqLogic->refreshData(null, $options);
   }
 
-  public function reschedule($options = array(), $_retry = false) {
-    if ($_retry) {
-      $next_launch = strtotime('+30 minutes ' . date('Y-m-d H:i'));
+  public function reschedule($options = array(), $_retryDelay = null) {
+    if ($_retryDelay) {
+      $next_launch = strtotime($_retryDelay . ' ' . date('Y-m-d H:i'));
     } else {
       $next_launch = strtotime('+1 day ' . date('Y-m-d ' . mt_rand(3, 6) . ':' . mt_rand(1, 59)));
     }
@@ -95,6 +95,8 @@ class enedis extends eqLogic {
       }
 
       $quotaExceeded = false;
+      // Le service enedis2 accepte 50 demandes par jour, une récupération complète en envoie 5
+      $retryDelay = '+3 hours';
       $measureTypes = ($this->getConfiguration('measure_type') != 'both') ? [$this->getConfiguration('measure_type')] : ['consumption', 'production'];
       try {
         foreach ($measureTypes as $measureType) {
@@ -178,10 +180,13 @@ class enedis extends eqLogic {
           }
         }
       } catch (Exception $e) {
-        if ($e->getCode() !== 900804 || !empty($_startDate)) {
+        if (!in_array($e->getCode(), array(900804, 429)) || !empty($_startDate)) {
           throw $e;
         }
         $quotaExceeded = true;
+        if ($e->getCode() === 900804) {
+          $retryDelay = '+30 minutes';
+        }
         log::add(__CLASS__, 'warning', $this->getHumanName() . ' ' . $e->getMessage());
       }
 
@@ -194,10 +199,10 @@ class enedis extends eqLogic {
           log::add(__CLASS__, 'debug', $this->getHumanName() . ' ' . __('Arrêt des appels aux serveurs Enedis', __FILE__));
           $this->reschedule();
         } else if ($quotaExceeded) {
-          $this->reschedule(array(), true);
+          $this->reschedule(array(), $retryDelay);
         } else {
           log::add(__CLASS__, 'warning', $this->getHumanName() . ' ' . __("Certaines données n'ont pas été récupérées", __FILE__) . ' : ' . implode(' ', array_keys($to_refresh)));
-          $this->reschedule($to_refresh, true);
+          $this->reschedule($to_refresh, $retryDelay);
         }
       }
       log::add(__CLASS__, 'debug', $this->getHumanName() . ' *** ' . __("Fin d'interrogation des serveurs Enedis", __FILE__) . ' ***');
@@ -237,6 +242,9 @@ class enedis extends eqLogic {
     if (!isset($data['grandeur'][0]['points'])) {
       if (isset($data['code']) && $data['code'] === '900804') {
         throw new Exception(__("Quota d'appels Enedis dépassé, accès possible après", __FILE__) . ' ' . $data['nextAccessTime'], 900804);
+      }
+      if (isset($data['error']) && is_string($data['error']) && stripos($data['error'], 'Quotas exceeded') !== false) {
+        throw new Exception(__("Quota d'appels du service Cloud Jeedom dépassé", __FILE__) . ' : ' . $data['error'], 429);
       }
       if (isset($data['error'])) {
         log::add(__CLASS__, 'warning', $this->getHumanName() . ' ' . __('Erreur lors de la récupération des données', __FILE__) . ' ' . $_resource . ' : ' . $data['error'] . (isset($data['error_description']) ? ' ' . $data['error_description'] : ''));
